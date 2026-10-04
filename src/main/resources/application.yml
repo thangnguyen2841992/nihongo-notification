@@ -8,7 +8,7 @@ spring:
     hikari:
       data-source-properties:
         permitMysqlScheme: true
-    url: ${NOTIFICATION_DB_URL:jdbc:mariadb://onehost-amdcloudhn022602.000nethost.com:3306/tsezwyvdhosting_nihongo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    url: ${NOTIFICATION_DB_URL:jdbc:mariadb://onehost-amdcloudhn022602.000nethost.com:3306/tsezwyvdhosting_nihongo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&connectTimeout=10000&socketTimeout=15000}
     username: ${NOTIFICATION_DB_USERNAME:tsezwyvdhosting_nihongo_app}
     password: ${NOTIFICATION_DB_PASSWORD}
   jpa:
@@ -49,7 +49,7 @@ eureka:
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
 server:
   port: 8083
 
