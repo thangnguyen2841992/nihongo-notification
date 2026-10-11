@@ -12,4 +12,5 @@ public class WalletMailInbox {
     @Column(name = "next_attempt_at", nullable = false) private Instant nextAttemptAt;
     @Column(name = "sent_at") private Instant sentAt;
     private int attempts;
+    private Instant claimedUntil;
 }

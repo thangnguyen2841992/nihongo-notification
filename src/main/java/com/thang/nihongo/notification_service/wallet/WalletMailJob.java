@@ -10,7 +10,7 @@ public class WalletMailJob {
     private final WalletMailDelivery delivery;
     @Scheduled(fixedDelayString = "${wallet.mail.retry-delay-ms:2000}")
     public void run() {
-        try { for (int i = 0; i < 10; i++) if (!delivery.sendNext()) break; }
+        try { for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted(); i++) if (!delivery.sendNext()) break; }
         catch (RuntimeException e) { log.warn("Wallet mail queue unavailable; retrying on next scheduled run"); }
     }
 }

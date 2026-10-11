@@ -66,13 +66,18 @@ class WalletNotificationTest {
         var mailer = mock(WalletSuccessMailer.class);
         var row = new WalletMailInbox();
         row.setEventId(UUID.randomUUID().toString());
+        row.setNextAttemptAt(Instant.now().minusSeconds(1));
         row.setPayload(mapper.writeValueAsString(event("REJECTED")));
         when(inbox.lockDue(any(), any())).thenReturn(List.of(row));
         doThrow(new MailSendException("offline")).when(mailer).send(any());
-        assertTrue(new WalletMailDelivery(inbox, mapper, mailer).sendNext());
+        var transactions = mock(org.springframework.transaction.PlatformTransactionManager.class);
+        when(transactions.getTransaction(any())).thenAnswer(call -> new org.springframework.transaction.support.SimpleTransactionStatus());
+        assertTrue(new WalletMailDelivery(inbox, mapper, mailer, transactions).sendNext());
         assertNull(row.getSentAt()); assertEquals(1, row.getAttempts());
         assertTrue(row.getNextAttemptAt().isAfter(Instant.now()));
-        verify(inbox).save(row);
+        verify(inbox).saveAndFlush(row);
+        verify(inbox).retryAt(eq(row.getEventId()), eq(1), argThat(time -> time.isAfter(Instant.now())));
+        verify(inbox, never()).markSent(any(), anyInt(), any());
     }
     @Test void oldVersionOnePayloadWithoutNoteIsAccepted() throws Exception {
         var tree = mapper.valueToTree(event("REJECTED"));

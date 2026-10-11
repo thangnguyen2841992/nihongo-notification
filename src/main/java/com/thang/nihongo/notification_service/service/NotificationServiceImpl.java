@@ -32,10 +32,18 @@ public class NotificationServiceImpl implements INotificationService {
     }
 
     public void sendEmailActive(MessageResponseUser msg) throws MessagingException {
+        if ("PASSWORD_RESET".equals(msg.getPurpose())) {
+            String url = frontendUrl.replaceAll("/+$", "") + "/recover-password#id="
+                    + URLEncoder.encode(msg.getRecoveryId(), StandardCharsets.UTF_8) + "&token="
+                    + URLEncoder.encode(msg.getRecoveryToken(), StandardCharsets.UTF_8);
+            Context recovery = new Context(); recovery.setVariable("name", msg.getToUserFullName()); recovery.setVariable("url", url);
+            sendMail(msg.getToUserEmail(), "Đặt lại mật khẩu Nihongo", templateEngine.process("recover-password", recovery));
+            return;
+        }
         String subject = "Kích hoạt tài khoản của bạn tại Japanese App";
 
-        String url = frontendUrl + "/active?"
-                + "userId=" + msg.getToUserId()
+        String url = frontendUrl.replaceAll("/+$", "") + "/active?"
+                + "userId=" + URLEncoder.encode(msg.getToUserId(), StandardCharsets.UTF_8)
                 + "&activeCode=" + URLEncoder.encode(msg.getActiveCode(), StandardCharsets.UTF_8)
                 + "&email=" + URLEncoder.encode(msg.getToUserEmail(), StandardCharsets.UTF_8);
 
@@ -51,7 +59,7 @@ public class NotificationServiceImpl implements INotificationService {
     private void sendMail(String toEmail, String subject, String text) throws MessagingException {
         MimeMessage message = javaMailSender.createMimeMessage();
         try {
-            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
             helper.setFrom(fromEmail);
             helper.setTo(toEmail);
             helper.setText(text, true);

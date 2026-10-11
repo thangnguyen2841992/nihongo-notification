@@ -1,0 +1,3 @@
+package com.thang.nihongo.notification_service.wallet;
+import org.springframework.data.jpa.repository.JpaRepository;
+public interface NotificationOperationAuditRepository extends JpaRepository<NotificationOperationAudit,Long> {org.springframework.data.domain.Page<NotificationOperationAudit> findAllByOrderByCreatedAtDescIdDesc(org.springframework.data.domain.Pageable page);org.springframework.data.domain.Page<NotificationOperationAudit> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDescIdDesc(java.time.Instant from,java.time.Instant to,org.springframework.data.domain.Pageable page);}
