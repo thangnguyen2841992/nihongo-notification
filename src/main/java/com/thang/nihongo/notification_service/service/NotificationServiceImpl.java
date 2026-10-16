@@ -42,10 +42,9 @@ public class NotificationServiceImpl implements INotificationService {
         }
         String subject = "Kích hoạt tài khoản của bạn tại Japanese App";
 
-        String url = frontendUrl.replaceAll("/+$", "") + "/active?"
+        String url = frontendUrl.replaceAll("/+$", "") + "/active#"
                 + "userId=" + URLEncoder.encode(msg.getToUserId(), StandardCharsets.UTF_8)
-                + "&activeCode=" + URLEncoder.encode(msg.getActiveCode(), StandardCharsets.UTF_8)
-                + "&email=" + URLEncoder.encode(msg.getToUserEmail(), StandardCharsets.UTF_8);
+                + "&activeCode=" + URLEncoder.encode(msg.getActiveCode(), StandardCharsets.UTF_8);
 
         Context context = new Context();
         context.setVariable("name", msg.getToUserFullName());

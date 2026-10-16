@@ -28,7 +28,7 @@ class ActivationMailTest {
         when(sender.createMimeMessage()).thenReturn(mime);
         when(templates.process(eq("active-account"), any(org.thymeleaf.context.IContext.class))).thenAnswer(call -> {
             var context = (org.thymeleaf.context.IContext) call.getArgument(1);
-            assertEquals("http://localhost:5173/active?userId=id%26admin%3Dtrue&activeCode=a%2Bb&email=user%2Btag%40example.com", context.getVariable("url"));
+            assertEquals("http://localhost:5173/active#userId=id%26admin%3Dtrue&activeCode=a%2Bb", context.getVariable("url"));
             return "<p>Kích hoạt tài khoản 日本語</p>";
         });
         var service = new NotificationServiceImpl(sender, templates);
