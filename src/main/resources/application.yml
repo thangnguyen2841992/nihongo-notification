@@ -11,12 +11,23 @@ spring:
     url: ${NOTIFICATION_DB_URL:jdbc:mariadb://onehost-amdcloudhn022602.000nethost.com:3306/tsezwyvdhosting_nihongo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&connectTimeout=10000&socketTimeout=15000}
     username: ${NOTIFICATION_DB_USERNAME:tsezwyvdhosting_nihongo_app}
     password: ${NOTIFICATION_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:6}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      max-lifetime: ${DB_CONNECTION_MAX_LIFETIME:900000}
+      keepalive-time: ${DB_CONNECTION_KEEPALIVE:60000}
+      idle-timeout: ${DB_CONNECTION_IDLE_TIMEOUT:300000}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT:10000}
+      validation-timeout: 5000
   jpa:
+    open-in-view: false
     show-sql: false
     properties:
       hibernate:
+        default_batch_fetch_size: 50
         jdbc:
           time_zone: UTC
+          fetch_size: 100
     hibernate:
       ddl-auto: update
   mail:
@@ -55,6 +66,9 @@ eureka:
 server:
   address: ${SERVICE_BIND_ADDRESS:127.0.0.1}
   port: 8083
+  compression:
+    enabled: true
+    min-response-size: 1024
 
 app:
   frontend:
