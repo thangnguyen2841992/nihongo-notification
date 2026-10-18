@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BroadcastControllerTest {
     final BroadcastRepository repository = mock(BroadcastRepository.class);
-    final BroadcastController controller = new BroadcastController(repository);
+    final BroadcastSocketPublisher publisher = mock(BroadcastSocketPublisher.class);
+    final BroadcastController controller = new BroadcastController(repository, publisher);
     @ParameterizedTest @CsvSource({"STAFF,STAFF", "USER,USER"})
     void recipientOnlySeesOwnAudienceAndAll(String role, String expected) {
         when(repository.findByAudienceIn(anyCollection(), any(Pageable.class))).thenReturn(Page.empty());
@@ -33,6 +34,7 @@ class BroadcastControllerTest {
         var notice = controller.send(jwt, new BroadcastController.Input(" Tiêu đề ", " Nội dung ", "ALL"));
         assertEquals("Tiêu đề", notice.title()); assertEquals("Nội dung", notice.content());
         verify(repository).save(argThat(b -> b.getActor().equals("admin-id") && b.getCreatedAt() != null));
+        verify(publisher).publish(notice);
     }
     @Test void staffMessagesAlwaysTargetUsers() {
         when(repository.save(any())).thenAnswer(invocation -> { Broadcast b = invocation.getArgument(0); b.setId(2L); return b; });

@@ -17,6 +17,7 @@ import java.util.List;
 @RestController @RequestMapping("/api/notification") @RequiredArgsConstructor
 public class BroadcastController {
     private final BroadcastRepository repository;
+    private final BroadcastSocketPublisher socketPublisher;
     public record Input(@NotBlank @Size(max=160) String title,
                         @NotBlank @Size(max=4000) String content,
                         @NotNull @Pattern(regexp="ALL|STAFF|USER") String audience) {}
@@ -44,7 +45,9 @@ public class BroadcastController {
         var b = new Broadcast();
         b.setTitle(title.trim()); b.setContent(content.trim());
         b.setAudience(audience); b.setActor(actor); b.setCreatedAt(Instant.now());
-        return Notice.from(repository.save(b));
+        var notice = Notice.from(repository.save(b));
+        socketPublisher.publish(notice);
+        return notice;
     }
     @GetMapping("/broadcasts") @PreAuthorize("hasAnyRole('ADMIN','STAFF','USER')")
     public Page<Notice> list(Authentication auth, @RequestParam(defaultValue="0") int page) {

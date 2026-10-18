@@ -57,16 +57,21 @@ class WalletMailDeliveryPersistenceTest {
     @BeforeEach void clean() { inbox.deleteAll(); }
 
     WalletEvent enqueue(long deposit) throws Exception {
+        return enqueue(deposit, Instant.now().minusSeconds(10));
+    }
+
+    WalletEvent enqueue(long deposit, Instant receivedAt) throws Exception {
         var event = new WalletEvent(1, UUID.randomUUID().toString(), "APPROVED", deposit, "owner",
                 "owner@example.com", new BigDecimal("10000"), new BigDecimal("15000"), Instant.now().toString(), null);
         String payload = mapper.writeValueAsString(event);
         new TransactionTemplate(transactionManager).executeWithoutResult(status ->
-                inbox.enqueueOnce(event.eventId(), deposit, payload, Instant.now().minusSeconds(10)));
+                inbox.enqueueOnce(event.eventId(), deposit, payload, receivedAt));
         return event;
     }
 
     @Test void slowSmtpDoesNotHoldDatabaseTransactionOrBlockAnotherReceipt() throws Exception {
-        var first = enqueue(1);
+        // Equal clock ticks would otherwise order the two receipts by their random UUIDs.
+        var first = enqueue(1, Instant.now().minusSeconds(20));
         var second = enqueue(2);
         var sending = new CountDownLatch(1);
         var finish = new CountDownLatch(1);
