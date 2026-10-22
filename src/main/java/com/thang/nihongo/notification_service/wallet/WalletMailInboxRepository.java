@@ -7,6 +7,11 @@ import java.time.Instant;
 import java.util.List;
 public interface WalletMailInboxRepository extends JpaRepository<WalletMailInbox, String> {
     long countBySentAtIsNull();
+    // Sent receipts older than the Kafka redelivery horizon are removed in bounded batches.
+    @org.springframework.transaction.annotation.Transactional
+    @Modifying
+    @Query(value = "DELETE FROM wallet_mail_inbox WHERE sent_at IS NOT NULL AND sent_at < :cutoff LIMIT 500", nativeQuery = true)
+    int removeSentBefore(@Param("cutoff") Instant cutoff);
     org.springframework.data.domain.Page<WalletMailInbox> findBySentAtIsNullOrderByReceivedAtAscEventIdAsc(Pageable page);
     @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select m from WalletMailInbox m where m.eventId=:id") java.util.Optional<WalletMailInbox> lock(String id);
     // Use the same application UTC clock as lockDue; the DB session may be UTC+7.
