@@ -31,12 +31,12 @@ class WalletNotificationTest {
         var inbox = mock(WalletMailInboxRepository.class);
         var event = event(type);
         String payload = mapper.writeValueAsString(event);
-        new WalletMailConsumer(mapper, inbox).receive(payload);
+        new WalletMailConsumer(mapper, inbox, mock(org.springframework.context.ApplicationEventPublisher.class)).receive(payload);
         verify(inbox).enqueueOnce(eq(event.eventId()), eq(10L), eq(payload), argThat(now -> !now.isAfter(Instant.now()) && now.isAfter(Instant.now().minusSeconds(10))));
     }
     @Test void pendingDoesNotSendAnOutcomeEmail() throws Exception {
         var inbox = mock(WalletMailInboxRepository.class);
-        new WalletMailConsumer(mapper, inbox).receive(mapper.writeValueAsString(event("CREATED")));
+        new WalletMailConsumer(mapper, inbox, mock(org.springframework.context.ApplicationEventPublisher.class)).receive(mapper.writeValueAsString(event("CREATED")));
         verifyNoInteractions(inbox);
     }
     @ParameterizedTest @ValueSource(strings = {"APPROVED", "REJECTED"})

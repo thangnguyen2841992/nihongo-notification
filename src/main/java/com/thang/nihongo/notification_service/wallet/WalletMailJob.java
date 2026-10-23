@@ -10,10 +10,31 @@ public class WalletMailJob {
     private final WalletMailDelivery delivery;
     private final WalletMailInboxRepository inbox;
     @org.springframework.beans.factory.annotation.Value("${wallet.mail.retention-days:30}") private int retentionDays = 30;
-    @Scheduled(fixedDelayString = "${wallet.mail.retry-delay-ms:2000}")
+    // Empty inbox: do not ask the database again until the earliest retry, at most this long. Events consumed by
+    // this instance wake the job right after the inbox insert commits.
+    @org.springframework.beans.factory.annotation.Value("${wallet.mail.max-idle-ms:30000}") private long maxIdleMs = 30_000;
+    private volatile long idleUntil;
+    private volatile boolean woken;
+
+    @org.springframework.transaction.event.TransactionalEventListener(fallbackExecution = true)
+    public void queued(WalletMailConsumer.Queued event) { woken = true; }
+
+    @Scheduled(fixedDelayString = "${wallet.mail.retry-delay-ms:1000}")
     public void run() {
-        try { for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted(); i++) if (!delivery.sendNext()) break; }
+        if (!woken && System.currentTimeMillis() < idleUntil) return;
+        woken = false;
+        try {
+            for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted(); i++) {
+                if (!delivery.sendNext()) { idleUntil = System.currentTimeMillis() + idleMillis(); return; }
+            }
+        }
         catch (RuntimeException e) { log.warn("Wallet mail queue unavailable; retrying on next scheduled run"); }
+    }
+
+    private long idleMillis() {
+        long limit = Math.max(0, maxIdleMs);
+        var next = inbox.nextAttemptAt();
+        return next == null ? limit : Math.max(0, Math.min(limit, java.time.Duration.between(java.time.Instant.now(), next).toMillis()));
     }
     // Keep the inbox (de-duplication key per event) long enough to cover Kafka redelivery, then trim it.
     @Scheduled(initialDelayString = "${wallet.mail.cleanup-initial-delay-ms:600000}", fixedDelayString = "${wallet.mail.cleanup-delay-ms:3600000}")
