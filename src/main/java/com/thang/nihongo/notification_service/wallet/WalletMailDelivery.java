@@ -19,6 +19,9 @@ public class WalletMailDelivery {
     private final WalletSuccessMailer mailer;
     private final PlatformTransactionManager transactionManager;
 
+    /** Lets one job run send its receipts over a single SMTP connection; see {@link WalletSuccessMailer#batch()}. */
+    public AutoCloseable smtpBatch() { return mailer.batch(); }
+
     private record Claim(String id, String payload, int attempt) {}
 
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)

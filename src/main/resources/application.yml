@@ -11,7 +11,8 @@ spring:
     hikari:
       data-source-properties:
         permitMysqlScheme: true
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:6}
+      # Light DB use (broadcasts, wallet mail inbox); keep few connections on the shared hosting database.
+      maximum-pool-size: ${NOTIFICATION_DB_POOL_MAX_SIZE:3}
       minimum-idle: ${DB_POOL_MIN_IDLE:1}
       max-lifetime: ${DB_CONNECTION_MAX_LIFETIME:900000}
       keepalive-time: ${DB_CONNECTION_KEEPALIVE:60000}
@@ -50,6 +51,14 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    # When the broker is down (e.g. Kafka not started locally) clients retry with a growing delay, up to 30 s,
+    # instead of logging a connection warning every second; reconnection is immediate once Kafka is back.
+    properties:
+      reconnect.backoff.ms: 1000
+      reconnect.backoff.max.ms: 30000
+    admin:
+      # Startup waits at most 10 s (default 30 s) for the broker before continuing without creating topics.
+      operation-timeout: 10s
     consumer:
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
       auto-offset-reset: earliest

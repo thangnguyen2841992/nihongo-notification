@@ -18,6 +18,13 @@ import java.util.List;
 public class BroadcastController {
     private final BroadcastRepository repository;
     private final BroadcastSocketPublisher socketPublisher;
+    // Every open page reloads the newest notices on load, tab focus and realtime reconnect, while notices only change
+    // when someone sends one. The first page per audience set (at most 3 sets) is kept in memory and dropped on every
+    // send from this instance; the TTL bounds staleness if notices are ever written elsewhere.
+    static final long FIRST_PAGE_TTL_MS = 60_000;
+    private record CachedPage(Page<Notice> page, long loadedAt) {}
+    private final java.util.Map<List<String>, CachedPage> firstPages = new java.util.HashMap<>();
+    private long generation;
     public record Input(@NotBlank @Size(max=160) String title,
                         @NotBlank @Size(max=4000) String content,
                         @NotNull @Pattern(regexp="ALL|STAFF|USER") String audience) {}
@@ -46,6 +53,7 @@ public class BroadcastController {
         b.setTitle(title.trim()); b.setContent(content.trim());
         b.setAudience(audience); b.setActor(actor); b.setCreatedAt(Instant.now());
         var notice = Notice.from(repository.save(b));
+        synchronized (firstPages) { generation++; firstPages.clear(); }
         socketPublisher.publish(notice);
         return notice;
     }
@@ -56,7 +64,17 @@ public class BroadcastController {
         var audiences = authorities.contains("ROLE_ADMIN") ? List.of("ALL", "STAFF", "USER")
                 : java.util.stream.Stream.of("ALL", "STAFF", "USER")
                     .filter(a -> a.equals("ALL") || authorities.contains("ROLE_" + a)).toList();
-        return repository.findByAudienceIn(audiences, pageRequest(page)).map(Notice::from);
+        if (page != 0) return repository.findByAudienceIn(audiences, pageRequest(page)).map(Notice::from);
+        long now = System.currentTimeMillis(), seen;
+        synchronized (firstPages) {
+            var cached = firstPages.get(audiences);
+            if (cached != null && now - cached.loadedAt() < FIRST_PAGE_TTL_MS) return cached.page();
+            seen = generation;
+        }
+        var loaded = repository.findByAudienceIn(audiences, pageRequest(0)).map(Notice::from);
+        // A notice sent while this query ran must not be hidden behind an older cached page.
+        synchronized (firstPages) { if (seen == generation) firstPages.put(audiences, new CachedPage(loaded, now)); }
+        return loaded;
     }
     private PageRequest pageRequest(int page) { return PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")); }
 }

@@ -23,12 +23,13 @@ public class WalletMailJob {
     public void run() {
         if (!woken && System.currentTimeMillis() < idleUntil) return;
         woken = false;
-        try {
+        // Up to 10 receipts per run share one SMTP connection, opened only when the first one is actually sent.
+        try (AutoCloseable smtp = delivery.smtpBatch()) {
             for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted(); i++) {
                 if (!delivery.sendNext()) { idleUntil = System.currentTimeMillis() + idleMillis(); return; }
             }
         }
-        catch (RuntimeException e) { log.warn("Wallet mail queue unavailable; retrying on next scheduled run"); }
+        catch (Exception e) { log.warn("Wallet mail queue unavailable; retrying on next scheduled run"); }
     }
 
     private long idleMillis() {

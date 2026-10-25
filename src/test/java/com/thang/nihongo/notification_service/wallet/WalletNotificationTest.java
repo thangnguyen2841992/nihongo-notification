@@ -79,6 +79,31 @@ class WalletNotificationTest {
         verify(inbox).retryAt(eq(row.getEventId()), eq(1), argThat(time -> time.isAfter(Instant.now())));
         verify(inbox, never()).markSent(any(), anyInt(), any());
     }
+    public static class CountingTransport extends jakarta.mail.Transport {
+        static final java.util.concurrent.atomic.AtomicInteger connects = new java.util.concurrent.atomic.AtomicInteger();
+        static final java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
+        public CountingTransport(Session session, jakarta.mail.URLName name) { super(session, name); }
+        @Override protected boolean protocolConnect(String host, int port, String user, String password) { connects.incrementAndGet(); return true; }
+        @Override public void sendMessage(jakarta.mail.Message message, jakarta.mail.Address[] to) { sent.incrementAndGet(); }
+    }
+    @Test void receiptsInOneJobRunShareOneSmtpConnection() throws Exception {
+        var session = Session.getInstance(new Properties());
+        session.setProvider(new jakarta.mail.Provider(jakarta.mail.Provider.Type.TRANSPORT, "smtp", CountingTransport.class.getName(), "test", "1"));
+        var sender = new org.springframework.mail.javamail.JavaMailSenderImpl();
+        sender.setSession(session); sender.setHost("localhost");
+        var resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/"); resolver.setSuffix(".html"); resolver.setTemplateMode("HTML"); resolver.setCharacterEncoding("UTF-8");
+        var templates = new SpringTemplateEngine(); templates.setTemplateResolver(resolver);
+        var mailer = new WalletSuccessMailer(sender, templates, "sender@example.com", "https://example.com/");
+        CountingTransport.connects.set(0); CountingTransport.sent.set(0);
+        try (var batch = mailer.batch()) {
+            mailer.send(event("APPROVED")); mailer.send(event("REJECTED")); mailer.send(event("APPROVED"));
+        }
+        assertEquals(1, CountingTransport.connects.get());
+        assertEquals(3, CountingTransport.sent.get());
+        mailer.send(event("APPROVED"));
+        assertEquals(2, CountingTransport.connects.get(), "outside a job run every mail is sent on its own");
+    }
     @Test void oldVersionOnePayloadWithoutNoteIsAccepted() throws Exception {
         var tree = mapper.valueToTree(event("REJECTED"));
         ((com.fasterxml.jackson.databind.node.ObjectNode) tree).remove("reviewNote");

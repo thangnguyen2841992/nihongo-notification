@@ -16,7 +16,7 @@ public class KafkaService {
     }
 
 
-    @KafkaListener(id = "sendEmailActiveGroup", topics = "send-email-active-response", containerFactory = "activationKafkaFactory")
+    @KafkaListener(id = "sendEmailActiveGroup", topics = ActivationKafkaConfig.TOPIC, containerFactory = "activationKafkaFactory")
     public void receiveEmailActive(MessageResponseUser messageResponseUser) throws MessagingException {
         events.info("event=received topic=send-email-active-response userId={}", messageResponseUser.getToUserId());
         this.notificationService.sendEmailActive(messageResponseUser);

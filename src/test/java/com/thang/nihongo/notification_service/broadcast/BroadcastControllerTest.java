@@ -49,6 +49,20 @@ class BroadcastControllerTest {
         controller.sentByStaff(jwt, 0);
         verify(repository).findByActor(eq("staff-id"), any(Pageable.class));
     }
+    @Test void firstPageIsServedFromMemoryUntilANewNoticeIsSent() {
+        when(repository.findByAudienceIn(anyCollection(), any(Pageable.class))).thenReturn(Page.empty());
+        when(repository.save(any())).thenAnswer(invocation -> { Broadcast b = invocation.getArgument(0); b.setId(3L); return b; });
+        var user = new UsernamePasswordAuthenticationToken("user", "", List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        var staff = new UsernamePasswordAuthenticationToken("staff", "", List.of(new SimpleGrantedAuthority("ROLE_STAFF")));
+        controller.list(user, 0); controller.list(user, 0); controller.list(staff, 0);
+        verify(repository, times(2)).findByAudienceIn(anyCollection(), any(Pageable.class));
+        controller.list(user, 1);
+        verify(repository, times(3)).findByAudienceIn(anyCollection(), any(Pageable.class));
+        var jwt = Jwt.withTokenValue("test").header("alg", "none").subject("staff-id").build();
+        controller.sendToUsers(jwt, new BroadcastController.StaffInput("Mới", "Nội dung"));
+        controller.list(user, 0);
+        verify(repository, times(4)).findByAudienceIn(anyCollection(), any(Pageable.class));
+    }
     @Test void rejectsNegativePage() {
         assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> controller.list(new UsernamePasswordAuthenticationToken("user", ""), -1));
         verifyNoInteractions(repository);
