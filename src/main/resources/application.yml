@@ -93,3 +93,10 @@ wallet:
     partitions: ${WALLET_EVENTS_PARTITIONS:3}
     replicas: ${WALLET_EVENTS_REPLICAS:1}
 
+expense:
+  mail:
+    enabled: ${EXPENSE_MAIL_ENABLED:${wallet.mail.enabled:true}}
+  events:
+    topic: ${EXPENSE_EVENTS_TOPIC:expense.events.v1}
+    partitions: ${EXPENSE_EVENTS_PARTITIONS:3}
+    replicas: ${EXPENSE_EVENTS_REPLICAS:1}
