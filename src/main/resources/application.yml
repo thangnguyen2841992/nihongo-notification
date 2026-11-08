@@ -5,9 +5,10 @@ spring:
     name: notification-service
   datasource:
     driver-class-name: org.mariadb.jdbc.Driver
-    url: ${NOTIFICATION_DB_URL:jdbc:mariadb://onehost-amdcloudhn022602.000nethost.com:3306/tsezwyvdhosting_nihongo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&connectTimeout=10000&socketTimeout=15000}
-    username: ${NOTIFICATION_DB_USERNAME:tsezwyvdhosting_nihongo_app}
-    password: ${NOTIFICATION_DB_PASSWORD}
+    # NOTIFICATION_DB_* still override the shared DB_* settings for this service.
+    url: ${NOTIFICATION_DB_URL:${DB_URL:jdbc:mariadb://onehost-amdcloudhn022602.000nethost.com:3306/tsezwyvdhosting_nihongo?sslMode=disable&connectionTimeZone=UTC&allowPublicKeyRetrieval=true&connectTimeout=10000&socketTimeout=15000}}
+    username: ${NOTIFICATION_DB_USERNAME:${DB_USERNAME:tsezwyvdhosting_nihongo_app}}
+    password: ${NOTIFICATION_DB_PASSWORD:${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}}
     hikari:
       data-source-properties:
         permitMysqlScheme: true
@@ -84,7 +85,6 @@ app:
 notification:
   websocket:
     allowed-origins: ${FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173}
-FRONTEND_ORIGIN: http://localhost:5173,http://127.0.0.1:5173
 wallet:
   mail:
     enabled: ${WALLET_MAIL_ENABLED:true}
