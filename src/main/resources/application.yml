@@ -1,4 +1,8 @@
 spring:
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: ${LOADBALANCER_CACHE_TTL:3s}
   config:
     import: "optional:file:./.local/shared.properties,optional:file:../.local/shared.properties"
   application:
@@ -65,9 +69,12 @@ spring:
       auto-offset-reset: earliest
 eureka:
   instance:
+    lease-renewal-interval-in-seconds: ${EUREKA_LEASE_RENEWAL_SECONDS:5}
+    lease-expiration-duration-in-seconds: ${EUREKA_LEASE_EXPIRATION_SECONDS:15}
     prefer-ip-address: true
     ip-address: ${SERVICE_ADVERTISED_ADDRESS:127.0.0.1}
   client:
+    registry-fetch-interval-seconds: ${EUREKA_REGISTRY_FETCH_SECONDS:5}
     register-with-eureka: true
     fetch-registry: true
     service-url:
